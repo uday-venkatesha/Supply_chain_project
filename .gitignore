@@ -1,0 +1,31 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Environment variables
+.env
+
+data/raw
+data/processed
+data/exports
+
+# OS Files
+.DS_Store
+
+# dbt artifacts
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+
+# Testing and linting caches
+.pytest_cache/
+.coverage
+.ruff_cache/
+.mypy_cache/

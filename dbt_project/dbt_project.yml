@@ -1,0 +1,30 @@
+name: supply_chain
+version: '1.0.0'
+config-version: 2
+
+profile: supply_chain
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  supply_chain:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+vars:
+  start_date: '2021-01-01'
+  end_date: '2024-01-01'
+  ab_test_min_shipments: 1000

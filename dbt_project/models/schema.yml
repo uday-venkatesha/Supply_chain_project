@@ -1,0 +1,110 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Raw source tables loaded from synthetic data generator"
+    tables:
+      - name: vendors
+        description: "Vendor master — one row per vendor"
+        columns:
+          - name: vendor_id
+            tests: [unique, not_null]
+          - name: supplier_tier
+            tests:
+              - not_null
+              - accepted_values:
+                  values: [1, 2, 3, 4, 5, 6, 7, 8]
+          - name: region
+            tests:
+              - accepted_values:
+                  values: ["North America", "Europe", "Asia Pacific", "Latin America", "Middle East", "Africa"]
+
+      - name: shipments
+        description: "Shipment fact table — one row per shipment"
+        columns:
+          - name: shipment_id
+            tests: [unique, not_null]
+          - name: vendor_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw', 'vendors')
+                  field: vendor_id
+          - name: is_delayed
+            tests: [not_null]
+          - name: delay_days
+            tests:
+              - not_null
+              - dbt_utils.expression_is_true:
+                  expression: ">= 0"
+
+      - name: inventory
+        description: "Inventory snapshots — one row per SKU per date"
+        columns:
+          - name: inventory_id
+            tests: [unique, not_null]
+          - name: vendor_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw', 'vendors')
+                  field: vendor_id
+
+models:
+  - name: stg_vendors
+    description: "Cleaned vendor master"
+    columns:
+      - name: vendor_id
+        tests: [unique, not_null]
+      - name: supplier_tier
+        tests: [not_null]
+
+  - name: stg_shipments
+    description: "Cleaned shipments with derived delay severity"
+    columns:
+      - name: shipment_id
+        tests: [unique, not_null]
+      - name: delay_severity
+        tests:
+          - accepted_values:
+              values: ["on_time", "minor_delay", "moderate_delay", "severe_delay"]
+
+  - name: stg_inventory
+    description: "Cleaned inventory snapshots with risk levels"
+    columns:
+      - name: inventory_id
+        tests: [unique, not_null]
+      - name: inventory_risk_level
+        tests:
+          - accepted_values:
+              values: ["stockout", "critical", "low", "adequate", "healthy"]
+
+  - name: int_vendor_performance
+    description: "Vendor-level performance aggregation joining all 3 sources"
+    columns:
+      - name: vendor_id
+        tests: [unique, not_null]
+      - name: vendor_performance_score
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "between 0 and 100"
+
+  - name: mart_vendor_scorecard
+    description: "Final vendor scorecard for Looker dashboard"
+    columns:
+      - name: vendor_id
+        tests: [unique, not_null]
+      - name: performance_classification
+        tests:
+          - accepted_values:
+              values: ["excellent", "good", "needs_improvement", "at_risk"]
+
+  - name: mart_delivery_metrics
+    description: "Monthly delivery metrics by region and tier"
+    columns:
+      - name: otd_rate_pct
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "between 0 and 100"
